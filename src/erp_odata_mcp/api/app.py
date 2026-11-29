@@ -7,8 +7,14 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
 
 from erp_odata_mcp import __version__
+from erp_odata_mcp.action_card_router import ActionCardDecision, route_erp_action_card
+from erp_odata_mcp.counterfactual_filter_verifier import (
+    CounterfactualVerificationReport,
+    verify_counterfactual_odata_filter,
+)
 from erp_odata_mcp.demo import run_demo_scenarios
 from erp_odata_mcp.guardrails import ODataGuardrailGateway
 from erp_odata_mcp.kernels import backend_name, benchmark_kernels
@@ -22,6 +28,19 @@ from erp_odata_mcp.types import (
     PurchaseOrderReleaseResponse,
     QueryValidationReport,
 )
+
+
+class CounterfactualVerifyRequest(BaseModel):
+    entity_set: str = Field(..., min_length=1)
+    candidate_filter: str = Field(..., min_length=1)
+    reference_filter: str | None = None
+
+
+class ActionCardRouteRequest(BaseModel):
+    intent_text: str = Field(..., min_length=1)
+    default_company_code: str = "1000"
+    min_confidence: float = Field(default=0.45, gt=0.0, lt=1.0)
+    min_margin: float = Field(default=0.12, ge=0.0, lt=1.0)
 
 
 def create_app(gateway: ODataGuardrailGateway | None = None) -> FastAPI:
@@ -104,6 +123,34 @@ def create_app(gateway: ODataGuardrailGateway | None = None) -> FastAPI:
     @api.get("/api/v1/bench")
     def bench_ep(num_rows: int = 20000, audit_len: int = 25000) -> dict[str, float | int | str]:
         return benchmark_kernels(num_rows=num_rows, audit_len=audit_len)
+
+    @api.post(
+        "/api/v1/verify-counterfactual",
+        response_model=CounterfactualVerificationReport,
+    )
+    def verify_counterfactual_ep(
+        req: CounterfactualVerifyRequest,
+    ) -> CounterfactualVerificationReport:
+        try:
+            return verify_counterfactual_odata_filter(
+                req.entity_set,
+                req.candidate_filter,
+                reference_filter=req.reference_filter,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @api.post("/api/v1/action-cards/route", response_model=ActionCardDecision)
+    def route_action_card_ep(req: ActionCardRouteRequest) -> ActionCardDecision:
+        try:
+            return route_erp_action_card(
+                req.intent_text,
+                default_company_code=req.default_company_code,
+                min_confidence=req.min_confidence,
+                min_margin=req.min_margin,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     return api
 

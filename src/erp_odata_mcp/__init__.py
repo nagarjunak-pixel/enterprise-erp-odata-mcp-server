@@ -2,6 +2,23 @@
 
 from __future__ import annotations
 
-__version__ = "1.0.0"
+from erp_odata_mcp.action_card_router import (
+    ActionCardCandidate,
+    ActionCardDecision,
+    route_erp_action_card,
+)
+from erp_odata_mcp.counterfactual_filter_verifier import (
+    CounterfactualVerificationReport,
+    verify_counterfactual_odata_filter,
+)
 
-__all__ = ["__version__"]
+__version__ = "1.1.0"
+
+__all__ = [
+    "ActionCardCandidate",
+    "ActionCardDecision",
+    "CounterfactualVerificationReport",
+    "__version__",
+    "route_erp_action_card",
+    "verify_counterfactual_odata_filter",
+]

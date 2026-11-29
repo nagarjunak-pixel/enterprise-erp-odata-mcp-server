@@ -1,9 +1,9 @@
-# Enterprise ERP OData MCP Server (`v1.0.0`)
+# Enterprise ERP OData MCP Server (`v1.1.0`)
 
-**SAP S/4HANA & Enterprise ERP OData v4 Model Context Protocol (MCP) Server with Clean-Core Schema Validation, C++20 `$filter` / `BUKRS` Row-Level Guardrails, PII Masking & Tamper-Evident Audit Logging (`CLI · FastAPI :8270 · MCP stdio · React 18 Workbench`)**
+**SAP S/4HANA & Enterprise ERP OData v4 Model Context Protocol (MCP) Server with Clean-Core Schema Validation, Counterfactual `$filter` Perturbation, System-1 Action-Card Routing, C++20 `BUKRS` Row-Level Guardrails, PII Masking & Tamper-Evident Audit Logging (`CLI · FastAPI :8270 · MCP stdio · React 18 Workbench`)**
 
 [![CI](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.0.0-0284c7)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/release-v1.1.0-0284c7)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/releases/tag/v1.1.0)
 [![Coverage](https://img.shields.io/badge/branch%20coverage-98.05%25-10b981)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-slate.svg)](LICENSE)
 
@@ -79,6 +79,13 @@ flowchart LR
 | Workload | Native C++20 (`-O3 -std=c++20`) | Pure-Python Reference | Speedup |
 | --- | ---: | ---: | ---: |
 | `20,000`-row `BUKRS` RBAC filter + `$filter` security scan + `25,000`-entry SplitMix64 audit chain | **`0.101 ms`** | `6.783 ms` | **`67.03x`** |
+
+---
+
+## `v1.1.0` Additions: Counterfactual `$filter` Perturbation & System-1 Action Cards
+
+1. **Counterfactual OData Perturbation (`erp_odata_mcp.counterfactual_filter_verifier`, `POST /api/v1/verify-counterfactual`):** Synthesizes shadow SAP entity snapshots across numeric boundaries (`±0.01`, `±1`), rotated `CompanyCode` / `Currency` scopes, and negated status flags (`arXiv:2611.34363`). Blocks tautological filters (`CompanyCode eq '1000' or CompanyCode ne '1000'`), contradictory predicates, and brittle hardcoded-key queries (`PurchaseOrder eq '4500010901'`) that pass a single static fixture by coincidence.
+2. **System-1 Action-Card Intent Router (`erp_odata_mcp.action_card_router`, `POST /api/v1/action-cards/route`):** Maps low-latency ERP keystrokes into non-colliding typed OData v4 action cards (`po_pending_release_triage`, `sales_order_credit_exposure`, `universal_journal_gl_audit`, `plant_inventory_safety_stock`) with extracted `CompanyCode`, `FiscalYear`, and numeric threshold slots, falling back cleanly to conversational clarification when confidence or top-2 margin is ambiguous.
 
 ---
 
