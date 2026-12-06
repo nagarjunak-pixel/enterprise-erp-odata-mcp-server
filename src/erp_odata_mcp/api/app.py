@@ -17,6 +17,13 @@ from erp_odata_mcp.counterfactual_filter_verifier import (
 )
 from erp_odata_mcp.demo import run_demo_scenarios
 from erp_odata_mcp.guardrails import ODataGuardrailGateway
+from erp_odata_mcp.idp_scope_guard import (
+    BoundScopeDecision,
+    IdPScopeFilterGuard,
+    SapDisambiguationPlan,
+    VerifiedIdPClaims,
+    disambiguate_sap_module_identifiers,
+)
 from erp_odata_mcp.kernels import backend_name, benchmark_kernels
 from erp_odata_mcp.schema import get_entity_schema
 from erp_odata_mcp.types import (
@@ -41,6 +48,17 @@ class ActionCardRouteRequest(BaseModel):
     default_company_code: str = "1000"
     min_confidence: float = Field(default=0.45, gt=0.0, lt=1.0)
     min_margin: float = Field(default=0.12, ge=0.0, lt=1.0)
+
+
+class IdPScopeBindRequest(BaseModel):
+    claims: VerifiedIdPClaims
+    user_odata_filter: str | None = None
+    client_requested_company_codes: list[str] | None = None
+
+
+class SapDisambiguateRequest(BaseModel):
+    query_text: str = Field(..., min_length=1)
+    candidate_chunks: list[str] = Field(default_factory=list)
 
 
 def create_app(gateway: ODataGuardrailGateway | None = None) -> FastAPI:
@@ -149,6 +167,22 @@ def create_app(gateway: ODataGuardrailGateway | None = None) -> FastAPI:
                 min_confidence=req.min_confidence,
                 min_margin=req.min_margin,
             )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @api.post("/api/v1/idp-scope/bind", response_model=BoundScopeDecision)
+    def bind_idp_scope_ep(req: IdPScopeBindRequest) -> BoundScopeDecision:
+        guard = IdPScopeFilterGuard()
+        return guard.bind_query_scope(
+            req.claims,
+            user_odata_filter=req.user_odata_filter,
+            client_requested_company_codes=req.client_requested_company_codes,
+        )
+
+    @api.post("/api/v1/sap-identifiers/disambiguate", response_model=SapDisambiguationPlan)
+    def disambiguate_sap_ep(req: SapDisambiguateRequest) -> SapDisambiguationPlan:
+        try:
+            return disambiguate_sap_module_identifiers(req.query_text, req.candidate_chunks)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

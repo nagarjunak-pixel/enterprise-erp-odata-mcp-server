@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "enterprise-erp-odata-mcp-server"
-version = "1.1.0"
+version = "1.2.0"
 description = "Enterprise ERP OData v4 & SAP S/4HANA Clean-Core MCP Server with Schema Validation, C++20 $filter/BUKRS Authorization Kernels, PII Masking & Hash-Chained Tool-Calling Guardrails"
 readme = "README.md"
 license = { text = "Apache-2.0" }

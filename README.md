@@ -1,9 +1,9 @@
-# Enterprise ERP OData MCP Server (`v1.1.0`)
+# Enterprise ERP OData MCP Server (`v1.2.0`)
 
-**SAP S/4HANA & Enterprise ERP OData v4 Model Context Protocol (MCP) Server with Clean-Core Schema Validation, Counterfactual `$filter` Perturbation, System-1 Action-Card Routing, C++20 `BUKRS` Row-Level Guardrails, PII Masking & Tamper-Evident Audit Logging (`CLI · FastAPI :8270 · MCP stdio · React 18 Workbench`)**
+**SAP S/4HANA & Enterprise ERP OData v4 Model Context Protocol (MCP) Server with Clean-Core Schema Validation, Server-Side IdP Scope Isolation, SAP Account-Key Disambiguation, Counterfactual `$filter` Perturbation, C++20 `BUKRS` Row-Level Guardrails, PII Masking & Tamper-Evident Audit Logging (`CLI · FastAPI :8270 · MCP stdio · React 18 Workbench`)**
 
 [![CI](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.1.0-0284c7)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/releases/tag/v1.1.0)
+[![Release](https://img.shields.io/badge/release-v1.2.0-0284c7)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/releases/tag/v1.2.0)
 [![Coverage](https://img.shields.io/badge/branch%20coverage-98.05%25-10b981)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-slate.svg)](LICENSE)
 
@@ -81,6 +81,11 @@ flowchart LR
 | `20,000`-row `BUKRS` RBAC filter + `$filter` security scan + `25,000`-entry SplitMix64 audit chain | **`0.101 ms`** | `6.783 ms` | **`67.03x`** |
 
 ---
+
+## `v1.2.0` Additions: Server-Side IdP Scope Isolation & SAP Multi-Module Key Disambiguator
+
+1. **Deny-by-Default Server-Side IdP Scope Binding (`erp_odata_mcp.idp_scope_guard.IdPScopeFilterGuard`, `POST /api/v1/idp-scope/bind`):** Derives `CompanyCode` (`BUKRS`) and `Plant` (`WERKS`) entitlements directly from verified SSO/JWT directory claims, rejecting expired/empty claims and blocking caller-supplied JSON or `$filter` tenant escalation before query execution.
+2. **SAP Multi-Module T-Code & Account-Key Disambiguator (`disambiguate_sap_module_identifiers`, `POST /api/v1/sap-identifiers/disambiguate`):** Prevents dense-vector conflation across 1-character SAP `OBYC` account keys (`GBB/VBR` vs `GBB/VAX`) and reversal transactions (`MR8M` MM invoice vs `VF11` SD billing vs `FB08` FI journal) via exact lexical must-terms + `RRF(k=60, top-30 -> 6)` retrieval plans.
 
 ## `v1.1.0` Additions: Counterfactual `$filter` Perturbation & System-1 Action Cards
 
