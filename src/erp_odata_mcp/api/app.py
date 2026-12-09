@@ -10,6 +10,16 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from erp_odata_mcp import __version__
+from erp_odata_mcp.a2a_procurement_bridge import (
+    A2AGuardDecision,
+    A2AProcurementGuardBridge,
+    A2ASkill,
+    LinkedBackendRecord,
+    ProcurementOrderIntent,
+    SupplierAgentCard,
+    TransitiveFilterReport,
+    TransitiveObjectPlaceholderFilter,
+)
 from erp_odata_mcp.action_card_router import ActionCardDecision, route_erp_action_card
 from erp_odata_mcp.counterfactual_filter_verifier import (
     CounterfactualVerificationReport,
@@ -59,6 +69,20 @@ class IdPScopeBindRequest(BaseModel):
 class SapDisambiguateRequest(BaseModel):
     query_text: str = Field(..., min_length=1)
     candidate_chunks: list[str] = Field(default_factory=list)
+
+
+class A2AProcurementRequest(BaseModel):
+    card: SupplierAgentCard
+    skill: A2ASkill
+    granted_oauth_scopes: list[str] = Field(default_factory=list)
+    intent: ProcurementOrderIntent
+
+
+class TransitiveFilterRequest(BaseModel):
+    primary_object_id: str = Field(..., min_length=1)
+    allowed_company_codes: list[str] = Field(default_factory=list)
+    allowed_projects: list[str] = Field(default_factory=lambda: ["GLOBAL"])
+    linked_records: list[LinkedBackendRecord] = Field(default_factory=list)
 
 
 def create_app(gateway: ODataGuardrailGateway | None = None) -> FastAPI:
@@ -179,10 +203,34 @@ def create_app(gateway: ODataGuardrailGateway | None = None) -> FastAPI:
             client_requested_company_codes=req.client_requested_company_codes,
         )
 
+    a2a_bridge = A2AProcurementGuardBridge()
+    transitive_filter = TransitiveObjectPlaceholderFilter()
+
     @api.post("/api/v1/sap-identifiers/disambiguate", response_model=SapDisambiguationPlan)
     def disambiguate_sap_ep(req: SapDisambiguateRequest) -> SapDisambiguationPlan:
         try:
             return disambiguate_sap_module_identifiers(req.query_text, req.candidate_chunks)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @api.post("/api/v1/a2a/procurement-guard", response_model=A2AGuardDecision)
+    def a2a_procurement_guard_ep(req: A2AProcurementRequest) -> A2AGuardDecision:
+        return a2a_bridge.evaluate_and_commit(
+            card=req.card,
+            skill=req.skill,
+            granted_oauth_scopes=req.granted_oauth_scopes,
+            intent=req.intent,
+        )
+
+    @api.post("/api/v1/mcp/filter-transitive", response_model=TransitiveFilterReport)
+    def filter_transitive_ep(req: TransitiveFilterRequest) -> TransitiveFilterReport:
+        try:
+            return transitive_filter.filter_linked_graph(
+                primary_object_id=req.primary_object_id,
+                allowed_company_codes=req.allowed_company_codes,
+                allowed_projects=req.allowed_projects,
+                linked_records=req.linked_records,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

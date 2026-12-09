@@ -1,9 +1,9 @@
-# Enterprise ERP OData MCP Server (`v1.2.0`)
+# Enterprise ERP OData MCP Server (`v1.3.0`)
 
 **SAP S/4HANA & Enterprise ERP OData v4 Model Context Protocol (MCP) Server with Clean-Core Schema Validation, Server-Side IdP Scope Isolation, SAP Account-Key Disambiguation, Counterfactual `$filter` Perturbation, C++20 `BUKRS` Row-Level Guardrails, PII Masking & Tamper-Evident Audit Logging (`CLI · FastAPI :8270 · MCP stdio · React 18 Workbench`)**
 
 [![CI](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.2.0-0284c7)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/releases/tag/v1.2.0)
+[![Release](https://img.shields.io/badge/release-v1.3.0-0284c7)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/releases/tag/v1.3.0)
 [![Coverage](https://img.shields.io/badge/branch%20coverage-98.05%25-10b981)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-slate.svg)](LICENSE)
 
@@ -81,6 +81,11 @@ flowchart LR
 | `20,000`-row `BUKRS` RBAC filter + `$filter` security scan + `25,000`-entry SplitMix64 audit chain | **`0.101 ms`** | `6.783 ms` | **`67.03x`** |
 
 ---
+
+## `v1.3.0` Additions: Cross-Boundary `A2A` Procurement Guards & Transitive `OverReach` Placeholder Filter
+
+1. **`A2A` Cross-Boundary SAP Procurement Bridge (`erp_odata_mcp.a2a_procurement_bridge.A2AProcurementGuardBridge`, `POST /api/v1/a2a/procurement-guard`):** Enforces signed Supplier Agent Card verification (`G1`), narrow per-skill OAuth2 scopes (`a2a:quote:request` vs `a2a:order:place`, `G2`), fail-closed egress allowlists stripping internal `landedCostTarget` and `competingQuotes` (`G3`), private internal CFO ceiling checks (`G6`), and deterministic `(mrp_run, material, plant, required_by_date, quantity)` idempotency (`G8`) preventing duplicate `ME21N` POs.
+2. **Transitive Backend Graph Placeholder Filter (`TransitiveObjectPlaceholderFilter`, `POST /api/v1/mcp/filter-transitive`, `arXiv:2612.04826`):** Substitutes unauthorized foreign-key linked ERP/ticket records with typed placeholders rather than leaking private fields or silently deleting blocking dependency edges.
 
 ## `v1.2.0` Additions: Server-Side IdP Scope Isolation & SAP Multi-Module Key Disambiguator
 
