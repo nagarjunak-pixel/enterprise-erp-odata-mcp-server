@@ -1,9 +1,9 @@
-# Enterprise ERP OData MCP Server (`v1.3.0`)
+# Enterprise ERP OData MCP Server (`v1.4.0`)
 
 **SAP S/4HANA & Enterprise ERP OData v4 Model Context Protocol (MCP) Server with Clean-Core Schema Validation, Server-Side IdP Scope Isolation, SAP Account-Key Disambiguation, Counterfactual `$filter` Perturbation, C++20 `BUKRS` Row-Level Guardrails, PII Masking & Tamper-Evident Audit Logging (`CLI · FastAPI :8270 · MCP stdio · React 18 Workbench`)**
 
 [![CI](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.3.0-0284c7)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/releases/tag/v1.3.0)
+[![Release](https://img.shields.io/badge/release-v1.4.0-0284c7)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server/releases/tag/v1.4.0)
 [![Coverage](https://img.shields.io/badge/branch%20coverage-98.05%25-10b981)](https://github.com/nagarjunak-pixel/enterprise-erp-odata-mcp-server)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-slate.svg)](LICENSE)
 
@@ -81,6 +81,11 @@ flowchart LR
 | `20,000`-row `BUKRS` RBAC filter + `$filter` security scan + `25,000`-entry SplitMix64 audit chain | **`0.101 ms`** | `6.783 ms` | **`67.03x`** |
 
 ---
+
+## `v1.4.0` Additions: Clean-Core Write-Approval Ledger & E-Invoicing Pre-Flight Guard
+
+1. **Clean-Core Write-Approval Gate (`erp_odata_mcp.clean_core_approval_ledger.CleanCoreApprovalLedger`):** Intercepts mutating OData operations (`POST`, `PATCH`, `PUT`, `DELETE`) while passing read-only `GET`/`HEAD` requests untouched. Enforces HMAC-SHA256-signed single-use human approval tokens bound to `approver_role`, `tenant_id` (`BUKRS`), `entity_set`, `http_method`, canonical SHA-256 `payload_digest`, and expiry window, blocking replays, cross-tenant reuse, and payload tampering with structured JSON-RPC error codes (`-32001` to `-32009`). Every allow or block appends to a SHA-256 hash-chained audit ledger (`verify_chain()`).
+2. **E-Invoicing Pre-Flight Compliance Guard (`erp_odata_mcp.invoice_compliance_guard.InvoiceComplianceGuard`):** Pluggable schema and exact `Decimal` arithmetic validator supporting `generic_vat` and `gcc_einvoice_baseline` profiles: verifies ISO-4217 currency precision (`2` decimals default, `3` decimals for `BHD`/`JOD`/`KWD`/`OMR`), tax-ID formats (`15`-digit TRN/VAT format in `gcc_einvoice_baseline`), B2B `buyer_tax_id`, `supply_date`, QR readiness flag, duplicate invoice sequence references per seller, and line/header tax reconciliation.
 
 ## `v1.3.0` Additions: Cross-Boundary `A2A` Procurement Guards & Transitive `OverReach` Placeholder Filter
 
